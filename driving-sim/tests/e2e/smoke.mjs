@@ -10,7 +10,7 @@ const fail = []
 const check = (ok, what) => (console.log(ok ? 'ok  ' : 'NG  ', what), ok || fail.push(what))
 
 const browser = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] })
-await Promise.all([['wide', 844, 390], ['small', 667, 375], ['portrait', 390, 844]].map(async ([name, width, height]) => {
+await Promise.all([['wide', 844, 390], ['small', 667, 375], ['portrait', 390, 844], ['short', 568, 260]].map(async ([name, width, height]) => {
   const context = await browser.newContext({ viewport: { width, height }, hasTouch: true, isMobile: true })
   const page = await context.newPage()
   const errors = []

@@ -4,7 +4,9 @@ html, body { margin: 0; height: 100%; overflow: hidden; background: #15202a; ove
 body { font: 16px/1.6 "Hiragino Maru Gothic ProN", "Hiragino Sans", "Noto Sans JP", "Noto Sans CJK JP", "Yu Gothic UI", sans-serif; color: var(--ink); touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
 #stage { position: fixed; left: 0; top: 0; transform-origin: 0 0; overflow: hidden; }
 #view { position: absolute; left: 0; top: 0; display: block; }
+#hud { position: absolute; left: 0; top: 0; width: calc(100% / var(--scale, 1)); height: calc(100% / var(--scale, 1)); transform: scale(var(--scale, 1)); transform-origin: 0 0; }
 #hud > * { position: absolute; }
+.mirror { pointer-events: none; }
 [hidden] { display: none !important; }
 button { font: inherit; color: inherit; border: 0; padding: 0; cursor: pointer; touch-action: none; }
 button:focus-visible { outline: 3px solid #f4c20d; outline-offset: 2px; }
@@ -46,7 +48,7 @@ button:focus-visible { outline: 3px solid #f4c20d; outline-offset: 2px; }
 #throttle { right: 12px; width: 76px; height: 172px; max-height: calc(100% - 200px); }
 #throttle i { background: #2f8f57; }
 
-#panel { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); width: min(560px, calc(100% - 32px)); max-height: calc(100% - 16px); overflow: auto; padding: 20px 26px 16px; background: var(--blue); color: #fff; border: 4px solid #fff; border-radius: 18px; box-shadow: 0 0 0 4px var(--blue), 0 18px 50px #0008; }
+#panel { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%) scale(var(--scale, 1)); width: min(560px, calc(100% / var(--scale, 1) - 32px)); max-height: calc(100% / var(--scale, 1) - 16px); overflow: auto; padding: 20px 26px 16px; background: var(--blue); color: #fff; border: 4px solid #fff; border-radius: 18px; box-shadow: 0 0 0 4px var(--blue), 0 18px 50px #0008; }
 #panel h1 { margin: 0; font-size: 28px; line-height: 1.25; }
 #panel p { margin: 8px 0; }
 #panel ul { margin: 8px 0 14px; padding-left: 1.3em; }

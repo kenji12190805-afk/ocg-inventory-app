@@ -1,5 +1,5 @@
 import type { Blinker, Input } from '../sim/types'
-import { toStage } from './stage'
+import { hudScale, toStage } from './stage'
 
 export type Look = 'left' | 'right' | null
 export type Part = 'wheel' | 'throttle' | 'brake' | 'blinkLeft' | 'blinkRight' | 'lookLeft' | 'lookRight'
@@ -116,7 +116,8 @@ export function bindControls(stage: HTMLElement, state: ControlState): void {
       left += n.offsetLeft
       top += n.offsetTop
     }
-    return [(p.x - left) / el.offsetWidth, (p.y - top) / el.offsetHeight] as const
+    const k = hudScale(stage.offsetWidth, stage.offsetHeight)
+    return [(p.x / k - left) / el.offsetWidth, (p.y / k - top) / el.offsetHeight] as const
   }
   stage.addEventListener('pointerdown', (e) => {
     const el = (e.target as HTMLElement).closest<HTMLElement>('[data-part]')

@@ -35,7 +35,7 @@ function start(): void {
 
   const resize = () => {
     const size = layoutStage(stage)
-    scene.resize(size.width, size.height, mirrorSlots(size.width))
+    scene.resize(size.width, size.height, mirrorSlots(size.width, size.scale))
   }
   window.addEventListener('resize', resize)
   resize()

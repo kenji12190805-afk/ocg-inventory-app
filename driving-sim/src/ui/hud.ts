@@ -6,13 +6,20 @@ import type { ControlState } from './controls'
 const el = <T extends HTMLElement = HTMLElement>(id: string) => document.getElementById(id) as T
 const BLINK_PERIOD = 60 / 85 // 1分間に85回
 
-export function mirrorSlots(width: number): [Slot, Slot, Slot] {
+/** ミラーの場所を決め、同じ場所に目印の枠を置く。返す値は縮めたあとの画面上の位置。 */
+export function mirrorSlots(stageWidth: number, scale: number): [Slot, Slot, Slot] {
+  const width = stageWidth / scale
   const inner = Math.min(220, width * 0.28)
-  return [
+  const slots: [Slot, Slot, Slot] = [
     { x: (width - inner) / 2, y: 8, w: inner, h: inner / 4 },
     { x: 12, y: 50, w: 112, h: 76 },
     { x: width - 124, y: 50, w: 112, h: 76 },
   ]
+  slots.forEach((s, i) => {
+    const frame = el(['mirrorInner', 'mirrorLeft', 'mirrorRight'][i])
+    if (frame) Object.assign(frame.style, { left: `${s.x}px`, top: `${s.y}px`, width: `${s.w}px`, height: `${s.h}px` })
+  })
+  return slots.map((s) => ({ x: s.x * scale, y: s.y * scale, w: s.w * scale, h: s.h * scale })) as [Slot, Slot, Slot]
 }
 
 export class Hud {
