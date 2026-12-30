@@ -4,7 +4,7 @@ import { createCar } from './vehicle'
 
 export type Control = 'signal' | 'stop' | 'none'
 export type Turn = 'left' | 'straight' | 'right'
-export type SignKind = 'stop' | 'limit40' | 'noEntry' | 'oneWay' | 'crosswalk' | 'school'
+export type SignKind = 'stop' | 'limit40' | 'limit50' | 'noEntry' | 'oneWay' | 'crosswalk' | 'school'
 
 /** 1方向ぶんの車線。交差点の中は含まない。sは入口からの距離。 */
 export type Lane = {
@@ -15,8 +15,12 @@ export type Lane = {
   end: Vec
   heading: number
   length: number
-  limitKmh: 30 | 40
+  limitKmh: 30 | 40 | 50
   arterial: boolean
+  index: number // 同じ向きの車線を左から数えた番号
+  count: number // 同じ向きの車線の数
+  side: number // 道路の中央から車線の中心まで
+  half: number // 車道の幅の半分
   control: Control
   stopLineS: number
   crosswalks: number[] // 横断歩道の中心のs。幅は3m
@@ -50,13 +54,20 @@ export const CROSSWALK_WIDTH = 3
 /** 曲がり角の丸みの半径。 */
 export const CORNER = 3.5
 
-const arterialCol = (c: number) => c === 1 || c === 3
-const arterialRow = (r: number) => r === 1 || r === 3
-/** 車道の幅の半分。大通りは車線3.0m＋路肩0.5m、生活道路は全幅5.0m。 */
-export const roadHalf = (arterial: boolean) => (arterial ? 3.5 : 2.5)
-const laneOffset = (arterial: boolean) => (arterial ? 1.5 : 1.25)
-export const colHalf = (c: number) => roadHalf(arterialCol(c))
-export const rowHalf = (r: number) => roadHalf(arterialRow(r))
+type RoadKind = 'local' | 'single' | 'double'
+const COLS: RoadKind[] = ['local', 'single', 'local', 'double', 'local']
+const ROWS: RoadKind[] = ['local', 'single', 'local', 'double', 'local']
+/** sidesは道路の中央から各車線の中心まで。左の車線から順に並べる。 */
+const ROAD: Record<RoadKind, { half: number; sides: number[]; limit: 30 | 40 | 50 }> = {
+  local: { half: 2.5, sides: [1.25], limit: 30 }, // 全幅5.0m。中央線なし
+  single: { half: 3.5, sides: [1.5], limit: 40 }, // 車線3.0m＋路肩0.5m
+  double: { half: 6.5, sides: [4.5, 1.5], limit: 50 }, // 車線3.0m×2＋路肩0.5m
+}
+const arterialCol = (c: number) => COLS[c] !== 'local'
+const arterialRow = (r: number) => ROWS[r] !== 'local'
+export const colHalf = (c: number) => ROAD[COLS[c]].half
+export const rowHalf = (r: number) => ROAD[ROWS[r]].half
+const LOCAL = ROAD.local
 
 const ONE_WAY = [{ from: 'n22', to: 'n23' }]
 const SCHOOL_ROAD = ['n21>n22', 'n22>n21']
@@ -88,16 +99,17 @@ function buildLanes(): Record<string, Lane> {
         if (ONE_WAY.some((o) => o.from === to && o.to === from)) continue
 
         const vertical = dr !== 0
-        const arterial = vertical ? arterialCol(c) : arterialRow(r)
+        const road = ROAD[vertical ? COLS[c] : ROWS[r]]
+        const arterial = road !== LOCAL
         const margin = (cc: number, rr: number) => (vertical ? rowHalf(rr) : colHalf(cc)) + CORNER
-        const side = laneOffset(arterial)
+        road.sides.forEach((side, index) => {
         const start = offset({ x: XS[c], y: YS[r] }, heading, margin(c, r), side)
         const end = offset({ x: XS[c2], y: YS[r2] }, heading, -margin(c2, r2), side)
         const length = Math.hypot(end.x - start.x, end.y - start.y)
 
         const isSignal = (cc: number, rr: number) => arterialCol(cc) && arterialRow(rr)
         const crossesArterial = vertical ? arterialRow(r2) : arterialCol(c2)
-        const id = `${from}>${to}`
+        const id = `${from}>${to}${index > 0 ? '#2' : ''}`
         const control: Control = isSignal(c2, r2)
           ? 'signal'
           : (!arterial && crossesArterial) || (to === 'n22' && !vertical)
@@ -109,9 +121,11 @@ function buildLanes(): Record<string, Lane> {
         if (isSignal(c2, r2)) crosswalks.push(length - 2)
         lanes[id] = {
           id, from, to, start, end, heading, length, arterial, control, crosswalks,
-          limitKmh: arterial ? 40 : 30,
+          index, side, count: road.sides.length, half: road.half,
+          limitKmh: road.limit,
           stopLineS: isSignal(c2, r2) ? length - 5.5 : length - 1,
         }
+        })
       }
     }
   }
@@ -126,6 +140,9 @@ function buildConnectors(lanes: Record<string, Lane>): Connector[] {
       if (a.to !== b.from || b.to === a.from) continue
       const d = Math.round(((b.heading - a.heading) / (Math.PI / 2) + 8) % 4)
       const turn: Turn = d === 0 ? 'straight' : d === 1 ? 'right' : 'left'
+      // 直進は同じ車線、左折は左端から左端、右折は右端から右端
+      const [i, j] = turn === 'left' ? [0, 0] : turn === 'right' ? [a.count - 1, b.count - 1] : [a.index, a.index]
+      if (a.index !== i || b.index !== j) continue
       const points: Vec[] = []
       if (turn === 'straight') points.push(a.end, b.start)
       else {
@@ -152,10 +169,11 @@ export const lanePoint = (l: Lane, s: number, toLeftOfLane = 0): Vec => offset(l
 function buildSigns(lanes: Record<string, Lane>): Sign[] {
   const signs: Sign[] = []
   for (const l of Object.values(lanes)) {
-    const curb = roadHalf(l.arterial) - laneOffset(l.arterial) + 0.6
+    if (l.index > 0) continue
+    const curb = l.half - l.side + 0.6
     const put = (kind: SignKind, s: number) => signs.push({ kind, at: lanePoint(l, s, curb), heading: l.heading })
     if (l.control === 'stop') put('stop', l.stopLineS)
-    if (l.arterial) put('limit40', 14)
+    if (l.arterial) put(l.count === 2 ? 'limit50' : 'limit40', 14)
     if (SCHOOL_ROAD.includes(l.id)) {
       put('school', 12)
       put('crosswalk', l.length / 2 - 3)
@@ -165,7 +183,7 @@ function buildSigns(lanes: Record<string, Lane>): Sign[] {
       // 出口側では、逆から来る車に向けて両側に立てる
       const back = l.heading + Math.PI
       for (const side of [1, -1]) {
-        const toLeft = side * (roadHalf(false) + 0.6)
+        const toLeft = side * (LOCAL.half + 0.6)
         signs.push({ kind: 'noEntry', at: offset({ x: XS[parse(l.to).c], y: l.end.y }, back, 1, toLeft), heading: back })
       }
     }
@@ -211,7 +229,7 @@ function buildBuildings(): { buildings: Building[]; park: Rect } {
     }
   }
   // 町の外側にも一列並べて、道の先が空っぽに見えないようにする
-  const edge = roadHalf(false) + SIDEWALK + 0.5
+  const edge = LOCAL.half + SIDEWALK + 0.5
   row(-18, 618, (x, w) => house(x, -edge - DEPTH, w, DEPTH))
   row(-18, 618, (x, w) => house(x, 400 + edge, w, DEPTH))
   row(-edge + 1, 400 + edge - 1, (y, h) => house(-edge - DEPTH, y, DEPTH, h))
@@ -222,7 +240,7 @@ function buildBuildings(): { buildings: Building[]; park: Rect } {
 function buildParked(lanes: Record<string, Lane>): Car[] {
   return ['n02>n12', 'n32>n42', 'n20>n30', 'n34>n24', 'n03>n04', 'n42>n41'].map((id) => {
     const l = lanes[id]
-    const toLeft = roadHalf(false) - 0.1 - 0.85 - laneOffset(false)
+    const toLeft = LOCAL.half - 0.1 - 0.85 - LOCAL.sides[0]
     return createCar(lanePoint(l, l.length * 0.45, toLeft), l.heading)
   })
 }
@@ -260,16 +278,20 @@ export function locate(town: Town, p: Vec, heading: number): Place {
   if (!vertical && Math.abs(dy) > hy) return { kind: 'off' }
   const low = vertical ? YS.findLastIndex((y) => y <= p.y) : XS.findLastIndex((x) => x <= p.x)
   const [a, b] = vertical ? [name(c, low), name(c, low + 1)] : [name(low, r), name(low + 1, r)]
-  const options = [town.lanes[`${a}>${b}`], town.lanes[`${b}>${a}`]].filter((l) => l !== undefined)
-  if (options.length === 0) return { kind: 'off' }
-  const lane = options.reduce((x, y) => (Math.cos(y.heading - heading) > Math.cos(x.heading - heading) ? y : x))
+  const roads = [`${a}>${b}`, `${b}>${a}`].filter((id) => town.lanes[id] !== undefined)
+  if (roads.length === 0) return { kind: 'off' }
+  const road = roads.reduce((x, y) => (Math.cos(town.lanes[y].heading - heading) > Math.cos(town.lanes[x].heading - heading) ? y : x))
+  let lane = town.lanes[road]
   const f = forward(lane.heading)
   const l = leftOf(lane.heading)
+  const lateral = dx * (vertical ? l.x : 0) + dy * (vertical ? 0 : l.y)
+  const right = town.lanes[`${road}#2`]
+  if (right && lateral < (lane.side + right.side) / 2) lane = right
   return {
     kind: 'lane',
     lane,
     s: (p.x - lane.start.x) * f.x + (p.y - lane.start.y) * f.y,
-    lateral: dx * (vertical ? l.x : 0) + dy * (vertical ? 0 : l.y),
+    lateral,
   }
 }
 

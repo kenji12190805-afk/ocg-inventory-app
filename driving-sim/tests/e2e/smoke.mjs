@@ -20,7 +20,7 @@ await Promise.all([['wide', 844, 390], ['small', 667, 375], ['portrait', 390, 84
   await page.goto(page0)
   await page.waitForTimeout(800)
   await page.screenshot({ path: `${out}/${name}-start.png` })
-  await page.tap('#go')
+  await page.tap('#go2')
 
   const cdp = await context.newCDPSession(page)
   const center = async (id, fx, fy) => {
@@ -38,6 +38,9 @@ await Promise.all([['wide', 844, 390], ['small', 667, 375], ['portrait', 390, 84
   check(hits.length === 0, `${name}: 操作部の重なりなし ${hits}`)
   check(boxes.every((b) => b.left >= 0 && b.top >= 0 && b.right <= width && b.bottom <= height), `${name}: 全部が画面の中`)
 
+  // 右の車線へ寄るので、先に右の合図を出しておく
+  await touch('touchStart', [{ ...(await center('#blinkRight', 0.5, 0.5)), id: 9 }])
+  await touch('touchEnd', [])
   const gas = { ...(await center('#throttle', 0.5, 0.95)), id: 1 }
   await touch('touchStart', [gas])
   await page.waitForTimeout(2000)
@@ -52,6 +55,7 @@ await Promise.all([['wide', 844, 390], ['small', 667, 375], ['portrait', 390, 84
   await touch('touchEnd', [])
   await touch('touchStart', [{ ...(await center('#brake', 0.5, 1)), id: 5 }])
   await page.waitForTimeout(2500)
+  if (await page.isVisible('#panel')) console.log('    途中で:', await page.textContent('#title'), await page.textContent('#message'))
   check((await number('#speed')) === 0 && !(await page.isVisible('#panel')), `${name}: ブレーキで停止`)
   const holdBrake = { ...(await center('#brake', 0.5, 1)), id: 5 }
   await touch('touchStart', [holdBrake, { ...(await center('#blinkLeft', 0.5, 0.5)), id: 3 }])
@@ -64,6 +68,16 @@ await Promise.all([['wide', 844, 390], ['small', 667, 375], ['portrait', 390, 84
   await touch('touchEnd', [])
   await page.evaluate(() => window.dispatchEvent(new Event('blur')))
   check(await page.isVisible('#panel'), `${name}: 画面を離れると一時停止`)
+  // 違反すると理由が出て、少し手前からやり直せる
+  await page.tap('#go2')
+  await touch('touchStart', [{ ...(await center('#throttle', 0.5, 0.95)), id: 6 }])
+  await page.waitForSelector('#panel:not([hidden])', { timeout: 15000 })
+  await touch('touchEnd', [])
+  check((await page.textContent('#title')) === '速度オーバー', `${name}: 違反の理由が出る ${await page.textContent('#message')}`)
+  await page.screenshot({ path: `${out}/${name}-coach.png` })
+  await page.tap('#go')
+  await page.waitForTimeout(300)
+  check(!(await page.isVisible('#panel')) && (await number('#speed')) < 5, `${name}: 少し手前からやり直し`)
   check(errors.length === 0, `${name}: エラーなし ${errors.slice(0, 3)}`)
   await context.close()
 }))

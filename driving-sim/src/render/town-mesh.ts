@@ -1,8 +1,21 @@
 import * as THREE from 'three'
 import { nextRandom } from '../sim/rng'
-import { colHalf, CORNER, CROSSWALK_WIDTH, lanePoint, leftOf, offset, roadHalf, rowHalf, SIDEWALK, XS, YS, type Building, type Town } from '../sim/town'
+import { colHalf, CORNER, CROSSWALK_WIDTH, lanePoint, leftOf, offset, rowHalf, SIDEWALK, XS, YS, type Building, type Lane, type Town, type Turn } from '../sim/town'
 import type { Car, Vec } from '../sim/types'
 import { buildSigns, roadTextTexture } from './signs'
+
+/** 路面の矢印。進んでよい方向をまとめて描く。 */
+function paintArrow(paint: Flat, l: Lane, s: number, turns: Turn[]): void {
+  const shape = (points: [number, number][]) => paint.polygon(points.map(([ahead, left]) => offset(lanePoint(l, s), l.heading, ahead, left)))
+  const straight = turns.includes('straight')
+  shape([[0, -0.09], [0, 0.09], [straight ? 3.6 : 2.5, 0.09], [straight ? 3.6 : 2.5, -0.09]])
+  if (straight) shape([[3.4, -0.4], [3.4, 0.4], [5, 0]])
+  for (const [turn, side] of [['left', 1], ['right', -1]] as const) {
+    if (!turns.includes(turn)) continue
+    shape([[2.1, 0], [2.5, 0], [2.5, side * 0.6], [2.1, side * 0.6]])
+    shape([[1.6, side * 0.55], [3.0, side * 0.55], [2.3, side * 1.15]])
+  }
+}
 
 /** 同じ色の面をまとめて1つの形にする。描く回数を減らして、スマホでも軽くするため。 */
 class Flat {
@@ -70,25 +83,36 @@ function buildGround(town: Town): THREE.Group {
 
   for (const l of Object.values(town.lanes)) {
     const f = l.heading
-    const laneToCenter = l.arterial ? -1.5 : -1.25
+    const laneToCenter = -l.side
     if (l.arterial) {
       // 路肩との境の白線
-      paint.strip(lanePoint(l, 0, 1.5), f, l.length, 0.15)
+      if (l.index === 0) paint.strip(lanePoint(l, 0, 1.5), f, l.length, 0.15)
       // 中央線は片方の車線を描くときだけ。交差点の手前30mは実線
-      if (l.from < l.to) {
+      if (l.from < l.to && l.count === 2) {
+        if (l.index === 0) paint.strip(lanePoint(l, 0, laneToCenter), f, l.length, 0.2)
+      } else if (l.from < l.to) {
         const solid = 30
         paint.strip(lanePoint(l, 0, laneToCenter), f, solid, 0.15)
         paint.strip(lanePoint(l, l.length - solid, laneToCenter), f, solid, 0.15)
         for (let s = solid + 5; s + 5 <= l.length - solid; s += 10) paint.strip(lanePoint(l, s, laneToCenter), f, 5, 0.15)
       }
     }
-    if (l.control !== 'none') {
-      const width = roadHalf(l.arterial) - 0.15
+    if (l.count === 2) {
+      // 車線の境。交差点の手前30mは実線にする
+      if (l.index === 0) {
+        paint.strip(lanePoint(l, l.stopLineS - 30, -1.5), f, 30, 0.15)
+        for (let s = 5; s + 5 <= l.stopLineS - 30; s += 10) paint.strip(lanePoint(l, s, -1.5), f, 5, 0.15)
+      }
+      const turns = town.connectors.filter((c) => c.from === l.id).map((c) => c.turn)
+      if (l.control === 'signal' || !turns.includes('straight')) for (const before of [9, 26]) paintArrow(paint, l, l.stopLineS - before, turns)
+    }
+    if (l.control !== 'none' && l.index === 0) {
+      const width = l.half - 0.15
       paint.strip(lanePoint(l, l.stopLineS, laneToCenter + width / 2 + 0.1), f, 0.45, width)
     }
     const oneWay = town.oneWay.some((o) => `${o.from}>${o.to}` === l.id)
-    if (l.from < l.to || oneWay) {
-      const half = roadHalf(l.arterial)
+    if (l.index === 0 && (l.from < l.to || oneWay)) {
+      const half = l.half
       for (const s of l.crosswalks) {
         for (let w = -half + 0.5; w <= half - 0.4; w += 0.9) {
           paint.strip(lanePoint(l, s - CROSSWALK_WIDTH / 2, laneToCenter + w), f, CROSSWALK_WIDTH, 0.45)
@@ -249,7 +273,7 @@ function buildPoles(town: Town): THREE.Group {
   const spots: { at: Vec; heading: number; next: Vec | null }[] = []
   for (const l of Object.values(town.lanes)) {
     if (l.arterial || l.from > l.to) continue
-    const edge = roadHalf(false) - 1.25 + SIDEWALK - 0.3
+    const edge = l.half - l.side + SIDEWALK - 0.3
     const at = (s: number) => lanePoint(l, s, edge)
     const gap = 28
     for (let s = 9; s < l.length - 6; s += gap) spots.push({ at: at(s), heading: l.heading, next: s + gap < l.length - 6 ? at(s + gap) : null })

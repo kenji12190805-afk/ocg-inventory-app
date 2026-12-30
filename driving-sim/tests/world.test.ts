@@ -38,7 +38,7 @@ it('指定した車線の上から、停止した状態で始まる', () => {
 it('走った距離が増える', () => {
   const w = createWorld({ seed: 1 })
   const y = w.player.y
-  for (let i = 0; i < 300; i++) stepWorld(w, go())
+  for (let i = 0; i < 300; i++) stepWorld(w, go({ throttle: w.player.speed < 7 ? 0.5 : 0 }))
   expect(w.distance).toBeCloseTo(w.player.y - y, 0)
   expect(w.distance).toBeGreaterThan(5)
 })
@@ -54,9 +54,12 @@ it('車どうしの重なりを、向きも含めて判定する', () => {
 it('建物に当たると止まり、普通に道を走っている間は当たらない', () => {
   const w = createWorld({ seed: 1, at: { laneId: 'n00>n01', s: 20 } })
   for (let i = 0; i < 180; i++) stepWorld(w, go())
-  expect(w.bumped).toBe(false)
-  for (let i = 0; i < 900; i++) stepWorld(w, go({ steer: -0.3 }))
-  expect(w.bumped).toBe(true)
+  expect(w.finding).toBeNull()
+  const house = TOWN.buildings.find((b) => b.kind === 'house')!
+  Object.assign(w.player, { x: house.x, y: house.y })
+  stepWorld(w, go())
+  expect(w.finding?.outcome).toEqual({ kind: 'crash', with: 'object' })
+  expect(w.player.speed).toBe(0)
   const at = w.player.x
   stepWorld(w, go())
   expect(w.player.x).toBe(at)
@@ -65,6 +68,6 @@ it('建物に当たると止まり、普通に道を走っている間は当た�
 it('路上駐車の車に当たる', () => {
   const lane = TOWN.lanes['n03>n04']
   const w = createWorld({ seed: 1, at: { laneId: lane.id, s: 10 } })
-  for (let i = 0; i < 900 && !w.bumped; i++) stepWorld(w, go())
-  expect(w.bumped).toBe(true)
+  for (let i = 0; i < 900 && !w.finding; i++) stepWorld(w, go({ throttle: w.player.speed < 7 ? 0.5 : 0 }))
+  expect(w.finding?.outcome).toEqual({ kind: 'crash', with: 'car' })
 })

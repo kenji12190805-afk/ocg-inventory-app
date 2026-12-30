@@ -17,8 +17,11 @@ it('交点は25個で、信号の交点はちょうど4つ', () => {
   expect([...signals].sort()).toEqual(['n11', 'n13', 'n31', 'n33'])
 })
 
-it('生活道路は30、大通りは40', () => {
-  for (const l of lanes) expect(l.limitKmh).toBe(l.arterial ? 40 : 30)
+it('生活道路は30、大通りは40、片側2車線の大通りは50', () => {
+  for (const l of lanes) expect(l.limitKmh).toBe(!l.arterial ? 30 : l.count === 2 ? 50 : 40)
+  expect(TOWN.lanes['n30>n31'].limitKmh).toBe(50)
+  expect(TOWN.lanes['n13>n23'].limitKmh).toBe(50)
+  expect(TOWN.lanes['n01>n11'].limitKmh).toBe(40)
   expect(TOWN.lanes['n10>n11'].arterial).toBe(true)
   expect(TOWN.lanes['n00>n01'].arterial).toBe(false)
 })
@@ -89,10 +92,10 @@ it('左折・直進・右折の向きが正しい', () => {
 it('建物は車道と歩道に重ならない', () => {
   expect(TOWN.buildings.length).toBeGreaterThan(80)
   // 車道＋歩道を長方形にして、重なりを調べる
-  const edge = (arterial: boolean) => (arterial ? 3.5 : 2.5) + 2.5
+  const edge = (line: number, single: number, double: number) => (line === double ? 6.5 : line === single ? 3.5 : 2.5) + 2.5
   const roads = [
-    ...[0, 150, 300, 450, 600].map((x) => ({ x, e: edge(x === 150 || x === 450) })).map(({ x, e }) => [x - e, -5, x + e, 405]),
-    ...[0, 100, 200, 300, 400].map((y) => ({ y, e: edge(y === 100 || y === 300) })).map(({ y, e }) => [-5, y - e, 605, y + e]),
+    ...[0, 150, 300, 450, 600].map((x) => ({ x, e: edge(x, 150, 450) })).map(({ x, e }) => [x - e, -5, x + e, 405]),
+    ...[0, 100, 200, 300, 400].map((y) => ({ y, e: edge(y, 100, 300) })).map(({ y, e }) => [-5, y - e, 605, y + e]),
   ]
   for (const b of TOWN.buildings) {
     for (const [x0, y0, x1, y1] of roads) {
@@ -118,5 +121,27 @@ it('路上駐車は6台で、車道の左端にあり、交差点と横断歩道
     expect(place.s).toBeGreaterThan(12)
     expect(place.lane.length - place.s).toBeGreaterThan(12)
     for (const s of place.lane.crosswalks) expect(Math.abs(place.s - s)).toBeGreaterThan(13.5)
+  }
+})
+
+it('片側2車線の道は、左の車線が外側、右の車線が中央寄りにある', () => {
+  const [l, right] = [TOWN.lanes['n30>n31'], TOWN.lanes['n30>n31#2']]
+  expect([l.index, right.index, l.count]).toEqual([0, 1, 2])
+  expect(l.start.x).toBeCloseTo(450 - 4.5)
+  expect(right.start.x).toBeCloseTo(450 - 1.5)
+  for (const lane of [l, right]) {
+    const place = locate(TOWN, along(lane, 40), lane.heading)
+    expect(place.kind === 'lane' && place.lane.id).toBe(lane.id)
+  }
+  const across = locate(TOWN, along(right, 40, -3), l.heading)
+  expect(across.kind === 'lane' && across.lane.id === right.id && across.lateral < 0).toBe(true)
+})
+
+it('左折は左の車線から左の車線へ、右折は右の車線から右の車線へ', () => {
+  for (const c of TOWN.connectors) {
+    const [a, b] = [TOWN.lanes[c.from], TOWN.lanes[c.to]]
+    if (c.turn === 'left') expect([a.index, b.index]).toEqual([0, 0])
+    if (c.turn === 'right') expect([a.index, b.index]).toEqual([a.count - 1, b.count - 1])
+    if (c.turn === 'straight') expect(a.index).toBe(b.index)
   }
 })

@@ -1,4 +1,4 @@
-import { locate, TOWN } from '../sim/town'
+import { shownKmh, speedWarning } from '../sim/rules'
 import type { World } from '../sim/world'
 import type { Slot } from '../render/mirrors'
 import type { ControlState } from './controls'
@@ -20,7 +20,8 @@ export class Hud {
   private muted = false
   private lit = false
   private blinkFor = 0
-  private limit = 30
+  private lateBlinkers = 0
+  private hintFor = 0
 
   constructor() {
     el('mute').addEventListener('click', () => {
@@ -40,12 +41,10 @@ export class Hud {
   }
 
   draw(w: World, controls: ControlState, seconds: number): void {
-    const speed = Math.round(w.player.speed * 3.6)
-    const place = locate(TOWN, w.player, w.player.heading)
-    if (place.kind === 'lane') this.limit = place.lane.limitKmh
-    el('speed').textContent = String(speed)
-    el('limit').textContent = String(this.limit)
-    el('meter').classList.toggle('over', speed > this.limit)
+    el('speed').textContent = String(shownKmh(w.player))
+    el('limit').textContent = String(w.memory.limitKmh)
+    el('meter').classList.toggle('over', speedWarning(w))
+    this.drawHint(w.memory.lateBlinkers, seconds)
     el('time').textContent = `${Math.floor(w.t / 60)}:${String(Math.floor(w.t % 60)).padStart(2, '0')}`
     el('distance').textContent = w.distance < 1000 ? `${Math.floor(w.distance)}m` : `${(w.distance / 1000).toFixed(1)}km`
 
@@ -58,6 +57,14 @@ export class Hud {
     el('lookLeft').classList.toggle('on', controls.look === 'left')
     el('lookRight').classList.toggle('on', controls.look === 'right')
     this.drawBlinker(input.blinker, seconds)
+  }
+
+  /** 違反ではないけれど、覚えておくとよいことを数秒だけ出す。 */
+  private drawHint(lateBlinkers: number, seconds: number): void {
+    if (lateBlinkers > this.lateBlinkers) this.hintFor = 4
+    this.lateBlinkers = lateBlinkers
+    this.hintFor -= seconds
+    el('hint').hidden = this.hintFor <= 0
   }
 
   private drawBlinker(side: 'left' | 'right' | null, seconds: number): void {

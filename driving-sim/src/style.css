@@ -53,5 +53,8 @@ button:focus-visible { outline: 3px solid #f4c20d; outline-offset: 2px; }
 #panel li { line-height: 1.55; }
 #actions { display: flex; gap: 12px; flex-wrap: wrap; }
 #actions button { min-height: 50px; padding: 0 28px; border-radius: 12px; background: #fff; color: var(--blue); font-weight: 800; font-size: 18px; }
+#sign { position: absolute; right: 24px; top: 20px; width: 92px; height: 92px; }
+#panel.withSign h1, #panel.withSign p { padding-right: 104px; }
 #actions .sub { background: transparent; color: #fff; border: 2px solid #fff; font-size: 16px; padding: 0 18px; }
 #note { font-size: 13px; opacity: .9; margin-bottom: 0 !important; }
+#hint { left: 50%; top: 76px; transform: translateX(-50%); margin: 0; padding: 6px 14px; width: max-content; max-width: 230px; border-radius: 10px; background: #f4c20d; color: var(--ink); font-size: 14px; font-weight: 700; line-height: 1.4; }

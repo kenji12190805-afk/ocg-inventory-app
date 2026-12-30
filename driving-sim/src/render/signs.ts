@@ -45,6 +45,19 @@ function person(g: Ctx, x: number, y: number, h: number, step: number): void {
   g.stroke()
 }
 
+function limit(g: Ctx, speed: string): void {
+  g.beginPath()
+  g.arc(128, 128, 122, 0, 7)
+  g.fillStyle = '#fff'
+  g.fill()
+  g.beginPath()
+  g.arc(128, 128, 104, 0, 7)
+  g.lineWidth = 27
+  g.strokeStyle = RED
+  g.stroke()
+  text(g, speed, 128, 134, 122, BLUE)
+}
+
 const draw: Record<SignKind, (g: Ctx) => void> = {
   stop(g) {
     const triangle: [number, number][] = [[4, 18], [252, 18], [128, 238]]
@@ -58,18 +71,8 @@ const draw: Record<SignKind, (g: Ctx) => void> = {
     text(g, '止まれ', 128, 78, 56, '#fff', 150)
     text(g, 'STOP', 128, 128, 32, '#fff')
   },
-  limit40(g) {
-    g.beginPath()
-    g.arc(128, 128, 122, 0, 7)
-    g.fillStyle = '#fff'
-    g.fill()
-    g.beginPath()
-    g.arc(128, 128, 104, 0, 7)
-    g.lineWidth = 27
-    g.strokeStyle = RED
-    g.stroke()
-    text(g, '40', 128, 134, 122, BLUE)
-  },
+  limit40: (g) => limit(g, '40'),
+  limit50: (g) => limit(g, '50'),
   noEntry(g) {
     g.beginPath()
     g.arc(128, 128, 122, 0, 7)
@@ -125,11 +128,17 @@ const draw: Record<SignKind, (g: Ctx) => void> = {
   },
 }
 
-function texture(kind: SignKind, back: boolean): THREE.CanvasTexture {
+/** 標識の表の絵。結果の画面でも使う。 */
+export function signImage(kind: SignKind): HTMLCanvasElement {
   const canvas = document.createElement('canvas')
   canvas.width = canvas.height = SIZE
+  draw[kind](canvas.getContext('2d')!)
+  return canvas
+}
+
+function texture(kind: SignKind, back: boolean): THREE.CanvasTexture {
+  const canvas = signImage(kind)
   const g = canvas.getContext('2d')!
-  draw[kind](g)
   if (back) {
     g.globalCompositeOperation = 'source-in'
     g.fillStyle = '#8b9096'
@@ -142,7 +151,7 @@ function texture(kind: SignKind, back: boolean): THREE.CanvasTexture {
 }
 
 /** 本物の約1.4倍（標識令で認められている拡大の範囲）。小さな画面で読めるようにするため。 */
-const WIDTH: Record<SignKind, number> = { stop: 1.12, limit40: 0.84, noEntry: 0.84, oneWay: 1.0, crosswalk: 0.95, school: 1.0 }
+const WIDTH: Record<SignKind, number> = { stop: 1.12, limit40: 0.84, limit50: 0.84, noEntry: 0.84, oneWay: 1.0, crosswalk: 0.95, school: 1.0 }
 
 export function buildSigns(signs: Sign[]): THREE.Group {
   const group = new THREE.Group()

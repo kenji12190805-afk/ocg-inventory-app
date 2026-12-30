@@ -26,6 +26,7 @@
     <button id="blinkLeft" class="blink" data-part="blinkLeft" aria-label="左の合図"><svg viewBox="0 0 24 24"><path d="M11 3v5h10v8H11v5l-9-9z"/></svg></button>
     <button id="blinkRight" class="blink" data-part="blinkRight" aria-label="右の合図"><svg viewBox="0 0 24 24"><path d="M13 3v5H3v8h10v5l9-9z"/></svg></button>
 
+    <p id="hint" role="status" hidden>合図は、曲がるなら30m手前、車線変更なら3秒前から</p>
     <div id="meter">
       <span id="speed">0</span><span id="unit">km/h</span>
       <span id="limit" aria-label="制限速度">30</span>
@@ -39,15 +40,17 @@
 
   <section id="panel">
     <h1 id="title">まちなか運転れんしゅう</h1>
-    <p id="message">右ハンドル、左側通行の町を走ってみよう。いまは車の動きを試す版で、信号も他の車もまだないよ。</p>
+    <p id="message">右ハンドル、左側通行の町を走ってみよう。信号と標識を守れなかったら、そこで止めて教えるね。他の車と歩行者はまだいないよ。</p>
+    <p id="advice" hidden></p>
+    <canvas id="sign" width="256" height="256" hidden></canvas>
     <ul id="tips">
       <li>左の親指でハンドル、右の親指でペダル</li>
       <li>ペダルは下のほうを押すほど強い</li>
-      <li>両方離すと、ゆっくり進む</li>
+      <li>車線を変え終えたら、ウィンカーは自分で消す</li>
     </ul>
     <div id="actions">
-      <button id="go">走りだす</button>
-      <button id="again" class="sub" hidden>最初の場所から</button>
+      <button id="go">住宅街から走る</button>
+      <button id="go2" class="sub">2車線の大通りから</button>
     </div>
     <p id="note">実車の練習や講習の代わりにはなりません。</p>
   </section>
