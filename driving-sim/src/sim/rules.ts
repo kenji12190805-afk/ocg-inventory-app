@@ -63,9 +63,12 @@ export function createRuleMemory(player: Car): RuleMemory {
 
 type State = { t: number; player: Car; memory: RuleMemory }
 
-export function checkCrash(player: Car): Outcome | null {
-  if (TOWN.parked.some((c) => overlaps(player, c))) return { kind: 'crash', with: 'car' }
-  if (TOWN.buildings.some((b) => hitsRect(player, b))) return { kind: 'crash', with: 'object' }
+export function checkCrash(player: Car, others: Car[]): Outcome | null {
+  // 遠いものは細かく調べない
+  const near = (x: number, y: number, reach: number) => Math.abs(x - player.x) < reach && Math.abs(y - player.y) < reach
+  const hits = (c: Car) => near(c.x, c.y, 6) && overlaps(player, c)
+  if (TOWN.parked.some(hits) || others.some(hits)) return { kind: 'crash', with: 'car' }
+  if (TOWN.buildings.some((b) => near(b.x + b.w / 2, b.y + b.h / 2, 3 + Math.max(b.w, b.h) / 2) && hitsRect(player, b))) return { kind: 'crash', with: 'object' }
   return null
 }
 

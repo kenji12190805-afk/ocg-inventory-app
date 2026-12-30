@@ -12,6 +12,7 @@ import './style.css'
 const el = <T extends HTMLElement = HTMLElement>(id: string) => document.getElementById(id) as T
 
 const STARTS = { local: { laneId: 'n20>n21', s: 12 }, wide: { laneId: 'n30>n31', s: 12 } }
+const CARS = 12
 type Choice = { label: string; run: () => void }
 
 function start(): void {
@@ -19,7 +20,7 @@ function start(): void {
   const controls = new ControlState()
   const hud = new Hud()
   let from = STARTS.local
-  let world: World = createWorld({ seed: Date.now() | 0, at: from })
+  let world: World = createWorld({ seed: Date.now() | 0, at: from, traffic: CARS })
   let history = new History()
   let driving = false
 
@@ -49,7 +50,7 @@ function start(): void {
   }
   const fresh = (at: typeof from): Choice['run'] => () => {
     from = at
-    world = createWorld({ seed: Date.now() | 0, at })
+    world = createWorld({ seed: Date.now() | 0, at, traffic: CARS })
     history = new History()
     controls.reset()
     drive()

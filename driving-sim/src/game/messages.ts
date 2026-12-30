@@ -51,10 +51,10 @@ const offences: Record<Offence, (e: Finding['evidence']) => Message> = {
 
 export function describe(f: Finding): Message {
   if (f.outcome.kind === 'offence') return offences[f.outcome.offence](f.evidence)
-  const what = f.outcome.with === 'car' ? '止まっている車' : '建物'
+  const what = f.outcome.with === 'car' ? 'ほかの車' : '建物'
   return {
     title: `${what}に接触`,
     fact: `${f.evidence.speedKmh}km/hで、${what}に当たったよ。`,
-    next: f.outcome.with === 'car' ? '手前でいったん減速して、すき間を見てからよけよう。' : 'こわいと思ったら、ハンドルより先にブレーキ。',
+    next: f.outcome.with === 'car' ? '車が近いと思ったら、まず減速。すき間を見てから進もう。' : 'こわいと思ったら、ハンドルより先にブレーキ。',
   }
 }

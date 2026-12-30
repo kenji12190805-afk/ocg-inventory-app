@@ -4,6 +4,7 @@ import type { World } from '../sim/world'
 import type { Look } from '../ui/controls'
 import { Mirrors, type Slot } from './mirrors'
 import { SignalLights } from './signal-lights'
+import { TrafficMesh } from './traffic-mesh'
 import { buildTownMesh, placeCar } from './town-mesh'
 
 const SKY = 0xbfd9ea
@@ -21,6 +22,7 @@ export class Scene3D {
   private wheel = new THREE.Group()
   private mirrors: Mirrors
   private signals: SignalLights
+  private traffic = new TrafficMesh()
   private look = 0
   private lastDraw = 0
 
@@ -35,7 +37,7 @@ export class Scene3D {
     this.scene.add(new THREE.HemisphereLight(0xdfeefa, 0x8d8a7c, 2.0), sun, buildTownMesh(town), this.car)
 
     this.signals = new SignalLights(town)
-    this.scene.add(this.signals.group)
+    this.scene.add(this.signals.group, this.traffic.group)
 
     this.camera.position.set(EYE.x, EYE.y, EYE.z)
     this.camera.rotation.order = 'YXZ'
@@ -98,6 +100,7 @@ export class Scene3D {
 
     placeCar(this.car, w.player)
     this.signals.update(w.t)
+    this.traffic.update(w, seconds)
     this.wheel.rotation.z = -w.player.steer * 3.5
     this.camera.rotation.set(-0.07, this.look * LOOK_ANGLE, 0)
     this.scene.updateMatrixWorld()

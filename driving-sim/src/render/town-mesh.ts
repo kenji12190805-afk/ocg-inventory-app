@@ -2,6 +2,7 @@ import * as THREE from 'three'
 import { nextRandom } from '../sim/rng'
 import { colHalf, CORNER, CROSSWALK_WIDTH, lanePoint, leftOf, offset, rowHalf, SIDEWALK, XS, YS, type Building, type Lane, type Town, type Turn } from '../sim/town'
 import type { Car, Vec } from '../sim/types'
+import { buildCar } from './car-mesh'
 import { buildSigns, roadTextTexture } from './signs'
 
 /** 路面の矢印。進んでよい方向をまとめて描く。 */
@@ -306,42 +307,6 @@ function buildPoles(town: Town): THREE.Group {
   return group
 }
 
-/** 前が-z。原点は車の中心の地面。 */
-export function buildCar(color: number): THREE.Group {
-  const group = new THREE.Group()
-  const box = (w: number, h: number, d: number, x: number, y: number, z: number, material: THREE.Material) => {
-    const mesh = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), material)
-    mesh.position.set(x, y, z)
-    group.add(mesh)
-  }
-  const paint = new THREE.MeshLambertMaterial({ color })
-  const glass = new THREE.MeshLambertMaterial({ color: 0x2c3a44 })
-  const dark = new THREE.MeshLambertMaterial({ color: 0x1b1d1f })
-  box(1.7, 0.62, 4.0, 0, 0.62, 0, paint)
-  box(1.5, 0.56, 2.3, 0, 1.18, 0.25, glass)
-  box(1.44, 0.07, 2.1, 0, 1.48, 0.25, paint)
-  box(1.72, 0.16, 0.1, 0, 0.42, -1.97, dark)
-  box(1.72, 0.16, 0.1, 0, 0.42, 1.97, dark)
-  for (const x of [-0.62, 0.62]) {
-    box(0.34, 0.16, 0.05, x, 0.74, -2.0, new THREE.MeshBasicMaterial({ color: 0xf4f1e2 }))
-    box(0.3, 0.18, 0.05, x, 0.78, 2.0, new THREE.MeshBasicMaterial({ color: 0xa01b1b }))
-  }
-  box(0.36, 0.17, 0.03, 0, 0.6, 2.01, new THREE.MeshBasicMaterial({ color: 0xf5f5f0 }))
-  const wheel = new THREE.CylinderGeometry(0.31, 0.31, 0.2, 14).rotateZ(Math.PI / 2)
-  for (const x of [-0.77, 0.77]) for (const z of [-1.25, 1.25]) {
-    const m = new THREE.Mesh(wheel, dark)
-    m.position.set(x, 0.31, z)
-    group.add(m)
-  }
-  const shadow = new THREE.Mesh(
-    new THREE.PlaneGeometry(2.0, 4.3).rotateX(-Math.PI / 2),
-    new THREE.MeshBasicMaterial({ color: 0x000000, transparent: true, opacity: 0.32, depthTest: false, depthWrite: false }),
-  )
-  shadow.renderOrder = -10
-  group.add(shadow)
-  return group
-}
-
 export function placeCar(mesh: THREE.Object3D, car: Car): void {
   mesh.position.set(car.x, 0, -car.y)
   mesh.rotation.y = -car.heading
@@ -352,7 +317,7 @@ export function buildTownMesh(town: Town): THREE.Group {
   group.add(buildGround(town), buildHouses(town.buildings), buildTrees(town), buildPoles(town), buildSigns(town.signs))
   const colors = [0xe8e8e4, 0x9aa3a8, 0x2f4a6b, 0x8e2a2a, 0xd9c9a8, 0x34383b]
   town.parked.forEach((c, i) => {
-    const mesh = buildCar(colors[i % colors.length])
+    const mesh = buildCar(colors[i % colors.length], i % 3 === 1 ? 'van' : 'hatch').group
     placeCar(mesh, c)
     group.add(mesh)
   })
