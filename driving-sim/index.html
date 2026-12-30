@@ -1,0 +1,57 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<title>まちなか運転れんしゅう</title>
+<meta name="claude:search" content="スマホを横に持って遊ぶ、運転席目線の3D運転練習。日本の道路に合わせた右ハンドル・左側通行の町を、画面のハンドルとペダルで走る。ウィンカー、ルームミラー、ドアミラーつきのドライブシミュレーター。">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<link rel="stylesheet" href="/src/style.css">
+</head>
+<body>
+<div id="stage">
+  <canvas id="view"></canvas>
+  <div id="hud" hidden>
+    <button id="menu" class="small" aria-label="一時停止">Ⅱ</button>
+    <button id="mute" class="small" aria-label="音を消す">音 入</button>
+    <div id="trip"><span id="time">0:00</span><span id="distance">0m</span></div>
+
+    <div id="wheel" data-part="wheel" role="slider" aria-label="ハンドル" aria-valuemin="-100" aria-valuemax="100" aria-valuenow="0">
+      <svg id="rim" viewBox="0 0 200 200" aria-hidden="true">
+        <circle cx="100" cy="100" r="84" fill="none" stroke="#22272b" stroke-width="28"/>
+        <circle cx="100" cy="100" r="84" fill="none" stroke="#4c555c" stroke-width="22"/>
+        <path d="M18 92h52a34 34 0 0 1 60 0h52v18h-54a34 34 0 0 1-19 21v50H91v-50a34 34 0 0 1-19-21H18z" fill="#2d3338"/>
+        <path d="M93 4h14v25H93z" fill="#f4c20d"/>
+      </svg>
+    </div>
+    <button id="blinkLeft" class="blink" data-part="blinkLeft" aria-label="左の合図"><svg viewBox="0 0 24 24"><path d="M11 3v5h10v8H11v5l-9-9z"/></svg></button>
+    <button id="blinkRight" class="blink" data-part="blinkRight" aria-label="右の合図"><svg viewBox="0 0 24 24"><path d="M13 3v5H3v8h10v5l9-9z"/></svg></button>
+
+    <div id="meter">
+      <span id="speed">0</span><span id="unit">km/h</span>
+      <span id="limit" aria-label="制限速度">30</span>
+    </div>
+
+    <button id="lookLeft" class="look" data-part="lookLeft">左を見る</button>
+    <button id="lookRight" class="look" data-part="lookRight">右を見る</button>
+    <div id="brake" class="pedal" data-part="brake"><i></i><b>ブレーキ</b></div>
+    <div id="throttle" class="pedal" data-part="throttle"><i></i><b>アクセル</b></div>
+  </div>
+
+  <section id="panel">
+    <h1 id="title">まちなか運転れんしゅう</h1>
+    <p id="message">右ハンドル、左側通行の町を走ってみよう。いまは車の動きを試す版で、信号も他の車もまだないよ。</p>
+    <ul id="tips">
+      <li>左の親指でハンドル、右の親指でペダル</li>
+      <li>ペダルは下のほうを押すほど強い</li>
+      <li>両方離すと、ゆっくり進む</li>
+    </ul>
+    <div id="actions">
+      <button id="go">走りだす</button>
+      <button id="again" class="sub" hidden>最初の場所から</button>
+    </div>
+    <p id="note">実車の練習や講習の代わりにはなりません。</p>
+  </section>
+</div>
+<script type="module" src="/src/main.ts"></script>
+</body>
+</html>

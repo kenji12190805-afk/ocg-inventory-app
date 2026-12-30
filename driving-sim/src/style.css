@@ -1,0 +1,57 @@
+:root { color-scheme: only light; --blue: #0a50a1; --red: #d7000f; --ink: #15202a; }
+* { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+html, body { margin: 0; height: 100%; overflow: hidden; background: #15202a; overscroll-behavior: none; }
+body { font: 16px/1.6 "Hiragino Maru Gothic ProN", "Hiragino Sans", "Noto Sans JP", "Noto Sans CJK JP", "Yu Gothic UI", sans-serif; color: var(--ink); touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
+#stage { position: fixed; left: 0; top: 0; transform-origin: 0 0; overflow: hidden; }
+#view { position: absolute; left: 0; top: 0; display: block; }
+#hud > * { position: absolute; }
+[hidden] { display: none !important; }
+button { font: inherit; color: inherit; border: 0; padding: 0; cursor: pointer; touch-action: none; }
+button:focus-visible { outline: 3px solid #f4c20d; outline-offset: 2px; }
+
+.small { top: 6px; height: 36px; min-width: 44px; padding: 0 10px; border-radius: 8px; background: #15202ab3; color: #fff; font-size: 14px; font-weight: 700; }
+#menu { left: 10px; }
+#mute { left: 62px; }
+#trip { top: 6px; right: 10px; height: 36px; padding: 0 12px; border-radius: 8px; background: #15202ab3; color: #fff; display: flex; gap: 14px; align-items: center; font-weight: 700; font-size: 15px; font-variant-numeric: tabular-nums; }
+
+#wheel { left: 12px; bottom: 10px; width: 168px; height: 168px; touch-action: none; cursor: grab; }
+#rim { width: 100%; height: 100%; display: block; pointer-events: none; opacity: .92; }
+
+.blink { bottom: 12px; width: 52px; height: 52px; border-radius: 12px; background: #15202ab3; }
+#blinkLeft { left: 192px; }
+#blinkRight { left: 250px; }
+.blink svg { width: 30px; height: 30px; display: block; margin: auto; fill: #aab4bb; pointer-events: none; }
+.blink.on { background: #0d3b22; }
+.blink.lit svg { fill: #3dff8b; }
+
+#meter { left: max(calc(50% + 12px), 389px); transform: translateX(-50%); bottom: 12px; padding: 4px 12px; height: 56px; border-radius: 12px; background: #15202ad9; color: #fff; display: flex; align-items: center; gap: 6px; }
+#speed { font-size: 36px; font-weight: 800; line-height: 1; min-width: 46px; text-align: right; font-variant-numeric: tabular-nums; }
+#unit { font-size: 13px; align-self: flex-end; margin-bottom: 7px; }
+#limit { width: 42px; height: 42px; margin-left: 4px; border-radius: 50%; background: #fff; border: 5px solid var(--red); color: var(--blue); font-weight: 800; font-size: 18px; display: grid; place-items: center; line-height: 1; }
+#meter.over { background: var(--red); }
+
+.look { top: 134px; width: 78px; height: 42px; border-radius: 10px; background: #15202ab3; color: #fff; font-size: 14px; font-weight: 700; }
+#lookLeft { right: 96px; }
+#lookRight { right: 12px; }
+.look.on { background: var(--blue); }
+
+.pedal { bottom: 10px; border-radius: 14px; background: #2d3338e6; border: 2px solid #59636a; color: #fff; touch-action: none; cursor: pointer; display: flex; align-items: flex-end; justify-content: center; }
+/* 見た目より少し広く反応させる。画面のふちに親指がかかっても踏めるように */
+.pedal::before { content: ''; position: absolute; inset: -4px -6px -14px; }
+.blink::before { content: ''; position: absolute; inset: -8px -3px -14px; }
+.pedal b { position: relative; font-size: 13px; padding-bottom: 8px; pointer-events: none; }
+.pedal i { position: absolute; left: 0; right: 0; bottom: 0; height: 100%; transform: scaleY(0); transform-origin: 0 0; border-radius: 12px; pointer-events: none; }
+#brake { right: 100px; width: 92px; height: 124px; }
+#brake i { background: var(--red); }
+#throttle { right: 12px; width: 76px; height: 172px; max-height: calc(100% - 200px); }
+#throttle i { background: #2f8f57; }
+
+#panel { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); width: min(560px, calc(100% - 32px)); max-height: calc(100% - 16px); overflow: auto; padding: 20px 26px 16px; background: var(--blue); color: #fff; border: 4px solid #fff; border-radius: 18px; box-shadow: 0 0 0 4px var(--blue), 0 18px 50px #0008; }
+#panel h1 { margin: 0; font-size: 28px; line-height: 1.25; }
+#panel p { margin: 8px 0; }
+#panel ul { margin: 8px 0 14px; padding-left: 1.3em; }
+#panel li { line-height: 1.55; }
+#actions { display: flex; gap: 12px; flex-wrap: wrap; }
+#actions button { min-height: 50px; padding: 0 28px; border-radius: 12px; background: #fff; color: var(--blue); font-weight: 800; font-size: 18px; }
+#actions .sub { background: transparent; color: #fff; border: 2px solid #fff; font-size: 16px; padding: 0 18px; }
+#note { font-size: 13px; opacity: .9; margin-bottom: 0 !important; }
